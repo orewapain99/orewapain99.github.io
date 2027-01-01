@@ -1,5 +1,21 @@
 [
  {
+  "name": "Raat Ka Ninja",
+  "about": "3D ninja action game: 100 levels, bosses, Zombie Mode and car racing.",
+  "icon": "ninja-icon.png",
+  "apk": "Raat-Ka-Ninja.apk",
+  "play": "ninja/",
+  "shots": [
+   "ninja-shot.jpg"
+  ],
+  "files": [
+   "ninja-icon.png",
+   "Raat-Ka-Ninja.apk",
+   "ninja/index.html",
+   "ninja-shot.jpg"
+  ]
+ },
+ {
   "name": "Open World Friends",
   "about": "Pixel open world: drive cars and bikes, race, and play with 2-4 friends online.",
   "icon": "friends-icon.png",
