@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Admin - orewapain</title>
+<style>
+body{margin:0 auto;max-width:560px;padding:1em;font-family:system-ui,sans-serif;background:#10070a;color:#fff}
+h1{color:#ff3b4e}section{background:#1c0e13;border:2px solid #c4122f;border-radius:14px;padding:1em;margin:1em 0}
+input,textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;margin:4px 0 12px;border-radius:8px;border:0}
+input[type=checkbox]{width:auto;margin-right:6px}input[type=file]{background:#fff;color:#000}
+button{font-size:16px;font-weight:bold;padding:10px 16px;border:0;border-radius:24px;background:#c4122f;color:#fff}
+button:disabled{opacity:.4}.row{display:flex;justify-content:space-between;align-items:center;margin:.6em 0;gap:8px}
+#msg{position:sticky;bottom:0;background:#000;padding:10px;border-radius:8px}#msg:empty{display:none}
+</style>
+</head>
+<body>
+<h1>Game Admin</h1>
+<section>
+ <b>GitHub token</b>
+ <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
+ <label><input id="keep" type="checkbox">Remember on this phone (only your own phone)</label><br><br>
+ <button id="login">Open</button> <button id="forget">Forget token</button>
+</section>
+<div id="panel" hidden>
+ <section><b>Add a game</b><br><br>
+  Name<input id="name" maxlength="40">
+  About<textarea id="about" rows="2" maxlength="200"></textarea>
+  APK file<input id="apk" type="file" accept=".apk">
+  Web game (one .html file, optional)<input id="html" type="file" accept=".html">
+  Icon picture (optional)<input id="icon" type="file" accept="image/png,image/jpeg">
+  Screenshot (optional)<input id="shot" type="file" accept="image/png,image/jpeg">
+  <small>Only upload games you made yourself. Max 40 MB per file.</small><br><br>
+  <button id="add">Upload</button>
+ </section>
+ <section><b>My games</b><div id="list"></div></section>
+</div>
+<div id="msg"></div>
+<script>
+'use strict';
+const REPO = 'orewapain99/orewapain99.github.io';
+const API = 'https://api.github.com/repos/' + REPO + '/contents/';
+const $ = id => document.getElementById(id);
+let token = '', busy = false;
+const say = t => { $('msg').textContent = t; };
+try { $('token').value = localStorage.getItem('admin_token') || ''; $('keep').checked = !!$('token').value; } catch (e) {}
+
+async function api(path, method, body) {
+  const r = await fetch(API + path.split('/').map(encodeURIComponent).join('/') + (method ? '' : '?t=' + Date.now()), {
+    method: method || 'GET', cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 404 && !method) return null;
+  if (!r.ok) throw new Error(r.status === 401 ? 'Token is wrong or expired' : r.status === 403 ? 'Token has no write permission' : 'GitHub error ' + r.status);
+  return r.json();
+}
+const toB64 = text => { let s = ''; for (const b of new TextEncoder().encode(text)) s += String.fromCharCode(b); return btoa(s); };
+const fromB64 = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+async function readGames() {
+  const f = await api('games.json');
+  if (!f) throw new Error('games.json not found');
+  return { list: JSON.parse(fromB64(f.content)), sha: f.sha };
+}
+const writeGames = (list, sha, message) => api('games.json', 'PUT', { message, sha, content: toB64(JSON.stringify(list, null, 1)) });
+const fileB64 = file => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1] || ''); r.onerror = bad; r.readAsDataURL(file); });
+
+async function run(job) {
+  if (busy) return;
+  busy = true; document.querySelectorAll('button').forEach(b => b.disabled = true);
+  try { await job(); } catch (e) { say('❌ ' + e.message); }
+  busy = false; document.querySelectorAll('button').forEach(b => b.disabled = false);
+}
+async function show() {
+  const { list } = await readGames();
+  $('list').textContent = '';
+  list.forEach(g => {
+    const row = document.createElement('div'); row.className = 'row';
+    const name = document.createElement('span'); name.textContent = g.name;
+    const del = document.createElement('button'); del.textContent = '🗑 Delete';
+    del.onclick = () => run(() => remove(g.name, g.apk));
+    row.append(name, del); $('list').appendChild(row);
+  });
+  $('panel').hidden = false;
+}
+// never let a delete touch the website itself
+const deletable = p => typeof p === 'string' && !p.includes('..') && !['index.html', 'admin.html', 'games.json', 'README.md'].includes(p);
+async function remove(name, apk) {
+  if (!confirm('Delete "' + name + '" and its files?')) return;
+  say('Deleting...');
+  const { list, sha } = await readGames();
+  const i = list.findIndex(g => g.name === name && g.apk === apk);
+  if (i < 0) throw new Error('Game not found, reload the page');
+  const [game] = list.splice(i, 1);
+  await writeGames(list, sha, 'Remove ' + name);
+  const used = new Set(list.flatMap(g => g.files || []));
+  for (const path of (game.files || []).filter(p => deletable(p) && !used.has(p))) {
+    const f = await api(path);
+    if (f) await api(path, 'DELETE', { message: 'Delete ' + path, sha: f.sha });
+  }
+  await show(); say('✅ Deleted. The website updates in a few minutes.');
+}
+async function add() {
+  const name = $('name').value.trim(), about = $('about').value.trim();
+  const apk = $('apk').files[0], html = $('html').files[0], icon = $('icon').files[0], shot = $('shot').files[0];
+  if (!name) throw new Error('Write the game name');
+  if (!apk && !html) throw new Error('Choose an APK or an HTML file');
+  for (const f of [apk, html, icon, shot]) if (f && f.size > 40 * 1024 * 1024) throw new Error(f.name + ' is bigger than 40 MB');
+  const dir = 'uploads/' + Date.now() + '/';
+  const game = { name, about, icon: '', apk: '', play: '', shots: [], files: [] };
+  const safe = n => n.replace(/[^\w.\-]+/g, '-').replace(/\.\.+/g, '.').slice(-60);
+  const put = async (file, fileName) => {
+    const path = dir + fileName;
+    say('Uploading ' + file.name + ' ... do not close this page');
+    await api(path, 'PUT', { message: 'Upload ' + path, content: await fileB64(file) });
+    game.files.push(path); return path;
+  };
+  const ext = f => /png$/i.test(f.type) ? '.png' : '.jpg';
+  if (apk) game.apk = await put(apk, safe(apk.name));
+  if (html) { await put(html, 'index.html'); game.play = dir; }
+  if (icon) game.icon = await put(icon, 'icon' + ext(icon));
+  if (shot) game.shots = [await put(shot, 'shot' + ext(shot))];
+  const { list, sha } = await readGames();
+  list.unshift(game);
+  await writeGames(list, sha, 'Add ' + name);
+  for (const id of ['name', 'about', 'apk', 'html', 'icon', 'shot']) $(id).value = '';
+  await show(); say('✅ Uploaded. It appears on the website in a few minutes.');
+}
+$('login').onclick = () => run(async () => {
+  token = $('token').value.trim();
+  if (!token) throw new Error('Paste your token first');
+  say('Checking...'); await show(); say('');
+  try { if ($('keep').checked) localStorage.setItem('admin_token', token); else localStorage.removeItem('admin_token'); } catch (e) {}
+});
+$('forget').onclick = () => { try { localStorage.removeItem('admin_token'); } catch (e) {} location.reload(); };
+$('add').onclick = () => run(add);
+</script>
+</body>
+</html>

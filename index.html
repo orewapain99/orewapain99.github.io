@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>orewapain - Official Website | Free Game Downloads</title>
-<meta name="description" content="orewapain official website. Free games: Dark Arena Fighters and Car Driving 3D for Android.">
+<meta name="description" content="orewapain official website. Free games by orewapain for Android and browser.">
 <link rel="icon" href="icon.png">
 <style>
 body { margin:0; font-family:system-ui,sans-serif; background:#10070a; color:#fff; text-align:center; }
@@ -25,22 +25,23 @@ footer { padding:2em; opacity:.6; }
 <main id="games"></main>
 <footer>© orewapain · Pain is temporary</footer>
 <script>
-// ADD A NEW GAME: copy one { ... } block, change the details, and put its files next to this page.
-const GAMES = [
-  { name: 'Dark Arena Fighters', about: '2D fighting game with 4 fighters, 3 stadiums, samurai music and 2-player online multiplayer.',
-    icon: 'arena-icon.png', file: 'Dark-Arena-Fighters.apk', play: 'arena/', shots: ['arena-shot.jpg'] },
-  { name: 'Car Driving 3D', about: 'Free offline 3D driving game for Android: endless city, races, missions, bike and helicopter.',
-    icon: 'icon.png', file: 'Car-Driving-3D.apk', shots: ['city.jpg', 'heli.jpg'] }
-];
-document.getElementById('games').innerHTML = GAMES.map(g => `
-  <section class="game">
-    <img class="icon" src="${g.icon}" alt="${g.name} icon">
-    <h2>${g.name}</h2>
-    <p>${g.about}</p>
-    ${g.play ? `<a class="get" href="${g.play}">▶ Play Now</a> ` : ''}<a class="get" href="${g.file}" download>⬇ Download APK</a>
-    ${g.shots.map(s => `<img class="shot" src="${s}" alt="${g.name} screenshot">`).join('')}
-    <p>If Android asks, allow installs from this source, then turn it off again after installing.</p>
-  </section>`).join('');
+// The list of games lives in games.json. Change it from admin.html.
+const ok = p => typeof p === 'string' && /^[\w\-. ]+(\/[\w\-. ]*)*$/.test(p) && !p.includes('..');
+function el(tag, props, parent) { const e = Object.assign(document.createElement(tag), props); parent.appendChild(e); return e; }
+const main = document.getElementById('games');
+fetch('games.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(list => {
+  if (!list.length) el('p', { textContent: 'No games yet.' }, main);
+  for (const g of list) {
+    const s = el('section', { className: 'game' }, main);
+    if (ok(g.icon)) el('img', { className: 'icon', src: g.icon, alt: '' }, s);
+    el('h2', { textContent: g.name }, s);
+    el('p', { textContent: g.about }, s);
+    if (g.play && ok(g.play)) el('a', { className: 'get', href: g.play, textContent: '▶ Play Now' }, s);
+    if (g.apk && ok(g.apk)) el('a', { className: 'get', href: g.apk, textContent: '⬇ Download APK' }, s).setAttribute('download', '');
+    for (const p of g.shots || []) if (ok(p)) el('img', { className: 'shot', src: p, alt: '' }, s);
+    if (g.apk) el('p', { textContent: 'If Android asks, allow installs from this source, then turn it off again after installing.' }, s);
+  }
+}).catch(() => { el('p', { textContent: 'Could not load games. Please refresh.' }, main); });
 </script>
 </body>
 </html>
