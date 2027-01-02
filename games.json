@@ -1,17 +1,19 @@
 [
  {
-  "name": "Raat Ka Ninja",
-  "about": "3D ninja action game: 100 levels, bosses, Zombie Mode and car racing.",
+  "name": "Night Ninja",
+  "about": "3D ninja action game with online co-op and 6-player car racing, 100 levels, bosses and Zombie Mode.",
   "icon": "ninja-icon.png",
-  "apk": "Raat-Ka-Ninja.apk",
-  "play": "ninja/",
+  "apk": "Night-Ninja.apk",
+  "play": "night-ninja/",
   "shots": [
    "ninja-shot.jpg"
   ],
   "files": [
    "ninja-icon.png",
-   "Raat-Ka-Ninja.apk",
-   "ninja/index.html",
+   "Night-Ninja.apk",
+   "night-ninja/index.html",
+   "night-ninja/net.js",
+   "night-ninja/peerjs.min.js",
    "ninja-shot.jpg"
   ]
  },

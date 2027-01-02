@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Raat Ka Ninja</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Night Ninja</title>
 <meta name="claude:search" content="An open-world 3D ninja game with 100 levels and a boss every tenth level. Throw stars, swap with a log to teleport, punch and kick, solo or two-player co-op with a room code. Rainy night look with bloom and wet reflections.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0d1220;color:#fff;font:600 14px system-ui;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -18,6 +18,8 @@ input{font-size:22px;width:100px;text-align:center}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="net.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THREE;
 const R=new T.WebGLRenderer({antialias:true});
@@ -133,7 +135,7 @@ function world(list){const need=new Set();list.forEach(p=>{const a=Math.floor(p.
  if(changed){solid.length=0;chunks.forEach(c=>solid.push(...c.sol))}}
 const moon=mesh(new T.SphereGeometry(3,20,14),mat(0xdfe8ff,1,0,{emissive:0xaabbff,emissiveIntensity:1,fog:false}),-20,16,-55);
 const ATK={punch:{dur:.3,at:.12,reach:1.7,dmg:12},kick:{dur:.5,at:.25,reach:2.1,dmg:22},slash:{dur:.35,at:.15,reach:2.8,dmg:34},hurt:{dur:.25},s1:{dur:.3,at:.1},wind:{dur:.7,at:.6,reach:2.4,dmg:1}};
-const BOSS=['Lohadant','Kaali Aandhi','Pattharpanja','Dhuan Rani','Vajra Sadhu','Barf Nakhoon','Angaar Mukhi','Zeher Naag','Saaya Samrat','Maha Kaal Ronin'];
+const BOSS=['Iron Fang','Black Storm','Stone Claw','Smoke Queen','Thunder Monk','Frost Talon','Ember Face','Venom Serpent','Shadow Emperor','Great Doom Ronin'];
 function ninja(cl,kind,x,z,sc=1){const f=fighter(0,cl,0xc98d64,kind);mesh(new T.BoxGeometry(.06,.13,.27),mat(0x111318,.7),.15,.93,0,f.J.chest);
  f.root.scale.setScalar(sc);return Object.assign(f,{x,z,y:0,vy:0,a:0,hp:100,max:100,sc,n:0,cd:0,sw:0,inv:0,mv:0})}
 let heroes=[],foes=[],stars=[],logs=[],fx=0,level=1,best=1,on=false,left=0,boss=null,clock=0,me=0;
@@ -180,8 +182,8 @@ function update(dt){
   if(end){if(s.r)boom(p,s.r,s.dmg);else if(e)hurt(e,s.foe?(zm?s.dmg:9+level*.15):s.dmg);S.remove(s.m)}return !end});
  foes=foes.filter(f=>f.hp>0||(drop(f),false));
  if(heroes.every(h=>h.hp<=0))finish(false);else if(!zm&&!foes.length&&left<=0)finish(true)}
-function finish(win){on=false;if(zm)return screen('Aap wave '+wave+' tak pahunche',[['Dobara',()=>start(level)],['Menu',menu]]);const n=win?Math.min(100,level+1):level;if(win&&n>best){best=n;try{localStorage.setItem('lvl',n)}catch(e){}}
- screen(win?(level==100?'Saare 100 level poore!':'Mission complete'):'Mission failed',[[win?'Level '+n:'Dobara try',()=>start(n)],['Menu',menu]])}
+function finish(win){on=false;if(zm)return screen('You reached wave '+wave,[['Try again',()=>start(level)],['Menu',menu]]);const n=win?Math.min(100,level+1):level;if(win&&n>best){best=n;try{localStorage.setItem('lvl',n)}catch(e){}}
+ screen(win?(level==100?'All 100 levels complete!':'Mission complete'):'Mission failed',[[win?'Level '+n:'Try again',()=>start(n)],['Menu',menu]])}
 // sound
 let AC;addEventListener('pointerdown',()=>{AC=AC||new AudioContext();AC.resume()},true);addEventListener('keydown',()=>{AC=AC||new AudioContext();AC.resume()},true);
 function tone(f0,f1,dur,vol,type='sawtooth'){if(!AC||vol<.01)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),l=AC.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);l.frequency.value=700;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.15);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(l).connect(g).connect(AC.destination);o.start(t);o.stop(t+dur)}
@@ -197,7 +199,7 @@ function round(w,h,d){const b=Math.min(w,h,d)*.18,x=w/2-b,y=h/2-b,q=new T.Shape(
 const BC={},bx=(w,h,d)=>BC[[w,h,d]]||(BC[[w,h,d]]=round(w,h,d)),ZG=[bx(.45,.8,.65),bx(.45,.45,.45),bx(.75,.16,.16),bx(.25,.75,.25),bx(.03,.07,.3)];
 let zs=[],zt=0,groan=1,fp=true,yaw=-Math.PI/2,sx=0,sz=0;
 const bone=mat(0xd8cfb4,.7),gore=mat(0x6e1410,.35),pants=mat(0x23262d,.9),core=mat(0xff5500,.4,0,{emissive:0xff3300,emissiveIntensity:2.5});
-const ZB=[['Moti Laash',2.8,900,2,0x3b4152],['Tez Shikari',1.9,600,5,0x5b1f1f],['Zeher Raakshas',2.4,750,2.4,0x3f5b1f],['Loha Kankaal',3.2,1500,1.8,0x6b7280],['Aag Danav',2.8,1300,3.2,0xa33a0a],['Barf Pishach',2.2,1100,4.5,0x2a6f8f]];
+const ZB=[['Giant Corpse',2.8,900,2,0x3b4152],['Swift Hunter',1.9,600,5,0x5b1f1f],['Venom Demon',2.4,750,2.4,0x3f5b1f],['Iron Skeleton',3.2,1500,1.8,0x6b7280],['Fire Fiend',2.8,1300,3.2,0xa33a0a],['Ice Ghoul',2.2,1100,4.5,0x2a6f8f]];
 const KIND=[1,2,3,1,3,2],SPIT=[0,0,0x55ff22,0,0xff5511,0];
 function pbr(m,base,spots,rough,bump,streak){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
  for(let i=0;i<900;i++){g.globalAlpha=.08+Math.random()*.3;g.fillStyle=spots[i%spots.length];const x=Math.random()*128,y=Math.random()*128,r=1+Math.random()*(i%60?3:11);if(streak)g.fillRect(x,y,2,r*8);else{g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
@@ -317,13 +319,13 @@ joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);stick(e)};joy.o
 const sens=9;
 // menu and rooms
 function screen(t,btns){const m=$('msg');m.textContent='';const h=document.createElement('div');h.textContent=t;m.append(h);btns.forEach(([l,fn])=>{const b=document.createElement('button');b.textContent=l;b.onclick=fn;m.append(b)})}
-function menu(){on=false;zm=false;net=0;me=0;lv=0;peer=null;off?.();off=null;room?.leave();room=null;
- screen('Raat Ka Ninja',[['Car Racing',raceMenu],['Zombie Mode',()=>screen('Zombie Mode',[['Solo',()=>{zm=true;start(1)}],['Create room',()=>{zm=true;online(String(1000+Math.random()*9000|0),1)}],['Join room',join],['Back',menu]])],['Play',()=>screen('Level chunein',[['Level '+best,()=>start(best)],['Level 1',()=>start(1)],['Back',menu]])],['Create room',()=>online(String(1000+Math.random()*9000|0),1)],['Join room',join]])}
-function join(){screen('4 number ka code',[['Join',()=>{const c=i.value.trim();if(/^\d{4}$/.test(c))online(c,2)}],['Back',menu]]);const i=document.createElement('input');i.inputMode='numeric';i.maxLength=4;$('msg').firstChild.append(document.createElement('br'),i)}
+function menu(){netCancel();on=false;zm=false;net=0;me=0;lv=0;peer=null;off?.();off=null;room?.leave();room=null;
+ screen('Night Ninja',[['Car Racing',raceMenu],['Zombie Mode',()=>screen('Zombie Mode',[['Solo',()=>{zm=true;start(1)}],['Create room',()=>{zm=true;online(String(1000+Math.random()*9000|0),1)}],['Join room',join],['Back',menu]])],['Play',()=>screen('Choose level',[['Level '+best,()=>start(best)],['Level 1',()=>start(1)],['Back',menu]])],['Create room',()=>online(String(1000+Math.random()*9000|0),1)],['Join room',join]])}
+function join(){screen('Enter the 4-digit code',[['Join',()=>{const c=i.value.trim();if(/^\d{4}$/.test(c))online(c,2)}],['Back',menu]]);const i=document.createElement('input');i.inputMode='numeric';i.maxLength=4;$('msg').firstChild.append(document.createElement('br'),i)}
 async function online(code,role){screen('Connecting…',[['Back',menu]]);
- try{const l=await window.claude?.use('room');room=await l.join('ninja-'+code);await room.presence({r:role,s:null,q:null,k:null})}catch(e){return screen('Online yahan available nahi hai',[['Menu',menu]])}
- net=role;me=role-1;q=[];qid=seen=0;screen(role==1?'Room code: '+code+' (dost ka intezaar)':'Host ka intezaar…',[['Back',menu]]);
- off=room.onPeers(()=>{const list=room.peers().filter(p=>!p.isMe);if(!peer){const p=list.find(p=>p.presence.r==3-net);if(p){peer=p.peer;if(net==1)start(best)}}else if(!list.some(p=>p.peer==peer)){on=false;screen('Dusra player chala gaya',[['Menu',menu]])}})}
+ try{room=await netJoin('coop-'+code,role==1,2);await room.presence({r:role,s:null,q:null,k:null})}catch(e){return screen('Could not connect. Check the room code and your internet.',[['Menu',menu]])}
+ net=role;me=role-1;q=[];qid=seen=0;screen(role==1?'Room code: '+code+' (waiting for friend)':'Waiting for host…',[['Back',menu]]);
+ off=room.onPeers(()=>{const list=room.peers().filter(p=>!p.isMe);if(!peer){const p=list.find(p=>p.presence.r==3-net);if(p){peer=p.peer;if(net==1)start(best)}}else if(!list.some(p=>p.peer==peer)){on=false;screen('The other player left',[['Menu',menu]])}})}
 const other=()=>room?.peers().find(p=>p.peer==peer)?.presence;
 const pack=f=>[+f.x.toFixed(1),+f.z.toFixed(1),+f.y.toFixed(1),+f.a.toFixed(2),Math.round(f.hp),f.act||'',f.n,f.mv?1:0,f.boss?1:0,f.gi||0,f.arm>0?1:0,Math.ceil(Math.max(0,f.bc||0)),Math.ceil(Math.max(0,f.mc||0))];
 function sync(now){if(!room||now-sent<80)return;sent=now;
@@ -376,13 +378,13 @@ function buildRace(){const sc=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.3,
  return{sc,cam,comp,fx,sun,pts,side,N,cars}}
 let RM=null,rOff=null,rHost=false,rCode='',rGo=0,sentR=0;
 const TOP=115,NTOP=140;
-function raceLeave(){rOff?.();rOff=null;RM?.leave();RM=null;rHost=false;rGo=0}
+function raceLeave(){netCancel();rOff?.();rOff=null;RM?.leave();RM=null;rHost=false;rGo=0}
 function raceMenu(){raceLeave();screen('Car Racing',[['Solo',()=>startRace()],['Create room',()=>raceOnline(String(1000+Math.random()*9000|0),true)],['Join room',raceJoin],['Back',menu]])}
-function raceJoin(){screen('4 number ka code',[['Join',()=>{const c=i.value.trim();if(/^\d{4}$/.test(c))raceOnline(c,false)}],['Back',raceMenu]]);const i=document.createElement('input');i.inputMode='numeric';i.maxLength=4;$('msg').children[0].append(document.createElement('br'),i)}
+function raceJoin(){screen('Enter the 4-digit code',[['Join',()=>{const c=i.value.trim();if(/^\d{4}$/.test(c))raceOnline(c,false)}],['Back',raceMenu]]);const i=document.createElement('input');i.inputMode='numeric';i.maxLength=4;$('msg').children[0].append(document.createElement('br'),i)}
 const racers=()=>RM.peers().filter(p=>p.presence.r).sort((a,b)=>(a.presence.r=='h'?0:1)-(b.presence.r=='h'?0:1)||String(a.peer).localeCompare(String(b.peer))).slice(0,6);
 function lobby(){const n=racers().length;screen(`Room code: ${rCode}\nPlayers: ${n}/6`,rHost?[['Start race',()=>{rGo=1+Math.random()*1e6|0;RM.presence({go:rGo,p:null});startRace(racers().map(p=>p.peer))}],['Back',endRace]]:[['Back',endRace]])}
 async function raceOnline(code,host){screen('Connecting…',[['Back',raceMenu]]);
- try{const l=await window.claude?.use('room');RM=await l.join('race-'+code);rHost=host;rCode=code;await RM.presence({r:host?'h':'g',go:0,p:null})}catch(e){raceLeave();return screen('Online yahan available nahi hai',[['Menu',menu]])}
+ try{RM=await netJoin('race-'+code,host,6);rHost=host;rCode=code;await RM.presence({r:host?'h':'g',go:0,p:null})}catch(e){raceLeave();return screen('Could not connect. Check the room code and your internet.',[['Menu',menu]])}
  lobby();rOff=RM.onPeers(()=>{const h=racers().find(p=>p.presence.r=='h');
   if(!rHost&&h&&h.presence.go&&h.presence.go!=rGo){rGo=h.presence.go;startRace(racers().map(p=>p.peer))}else if(!racing)lobby()})}
 function engine(){const out=AC.createGain(),f=AC.createBiquadFilter(),w=AC.createWaveShaper(),cur=new Float32Array(256).map((_,i)=>Math.tanh((i/128-1)*3));w.curve=cur;f.frequency.value=3800;w.connect(f).connect(out).connect(AC.destination);out.gain.value=.06;
@@ -406,7 +408,7 @@ function cockpit(sc,cam){sc.add(cam);const g=new T.Group(),wheel=new T.Group();c
   const a=m(new T.CylinderGeometry(.045,.065,.42,10),suit,q*.3,-.17,.16);a.rotation.set(-.7,0,q*.7);m(bx(.1,.045,.1),carbon,q*.225,-.07,.06).rotation.z=q*.7});
  m(bx(1.5,.12,.3),mat(0x101114,.3,.8),0,-.52,-.85,g);return{g,wheel}}
 let crashAt=-1e4;
-function crash(){const t=performance.now();if(t-crashAt<2500)return;crashAt=t;tone(170,35,.4,.5,'square');const S2=window.speechSynthesis;if(!S2)return;const u=new SpeechSynthesisUtterance('माँ का भोसड़ा, आग!');u.lang='hi-IN';u.rate=1.15;u.volume=1;S2.cancel();S2.speak(u)}
+function crash(){const t=performance.now();if(t-crashAt<2500)return;crashAt=t;tone(170,35,.4,.5,'square');const S2=window.speechSynthesis;if(!S2)return;const u=new SpeechSynthesisUtterance('Oh no! Fire!');u.lang='en-US';u.rate=1.15;u.volume=1;S2.cancel();S2.speak(u)}
 function race(dt){const {pts,side,N,cars,st,cam,mi}=K,me=st[mi];K.t+=dt;const go=K.t>0;
  const gas=go&&(keys.gas||keys.w||keys.arrowup),brk=keys.brk||keys.s||keys.arrowdown,steer=Math.max(-1,Math.min(1,jx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))),boost=gas&&(keys.nit||keys[' '])&&K.nit>0;
  K.nit=Math.max(0,Math.min(100,K.nit+(boost?-30:7)*dt));
@@ -434,8 +436,8 @@ function race(dt){const {pts,side,N,cars,st,cam,mi}=K,me=st[mi];K.t+=dt;const go
  $('rhud').textContent=`${Math.round(me.v*3.6)} km/h\nLap ${Math.min(2,lap)}/2\nPosition ${pos}/${all.length}\nTime ${Math.max(0,K.t).toFixed(1)}s\nNitro ${Math.round(K.nit)}%`;
  if(!K.done){const t=K.t<0?String(Math.ceil(-K.t)):K.t<1?'GO!':'';if($('msg').textContent!==t)$('msg').textContent=t;
   const w=st.findIndex(c=>!c.out&&c.total>=N*2);if(w>=0){K.done=true;let best=0;try{best=+localStorage.getItem('race3')||0;if(w==mi){best=Math.min(K.t,best||1e9);localStorage.setItem('race3',best)}}catch(e){}
-   const again=!K.ids?[['Dobara race',()=>startRace()]]:rHost?[['Room lobby',()=>{racing=false;eng?.stop();eng=null;document.body.classList.remove('race');lobby()}]]:[];
-   screen((w==mi?'WINNER! Aap jeet gaye':['Laal','Neeli','Peeli','Hari','Baingani','Safed'][w]+' car jeet gayi, aapki position '+pos)+` - time ${K.t.toFixed(1)}s`+(best?`, best ${best.toFixed(1)}s`:''),[...again,['Menu',endRace]])}}
+   const again=!K.ids?[['Race again',()=>startRace()]]:rHost?[['Room lobby',()=>{racing=false;eng?.stop();eng=null;document.body.classList.remove('race');lobby()}]]:[];
+   screen((w==mi?'WINNER! You won':['Red','Blue','Yellow','Green','Purple','White'][w]+' car won, your position: '+pos)+` - time ${K.t.toFixed(1)}s`+(best?`, best ${best.toFixed(1)}s`:''),[...again,['Menu',endRace]])}}
  const xs=pts.map(p=>p.x),zs_=pts.map(p=>p.z),x0=Math.min(...xs),z0=Math.min(...zs_),k=90/Math.max(Math.max(...xs)-x0,Math.max(...zs_)-z0),X=x=>5+(x-x0)*k,Z=z=>5+(z-z0)*k;
  mm.clearRect(0,0,100,100);mm.fillStyle='#000a';mm.fillRect(0,0,100,100);mm.beginPath();pts.forEach((p,i)=>i?mm.lineTo(X(p.x),Z(p.z)):mm.moveTo(X(p.x),Z(p.z)));mm.closePath();mm.strokeStyle='#cfd6e0';mm.lineWidth=5;mm.stroke();mm.fillStyle='#ff3030';mm.fillRect(X(pts[0].x)-5,Z(pts[0].z)-1.5,10,3);
  st.forEach((c,i)=>{if(c.out)return;mm.fillStyle=i==mi?'#00ffee':'#ffd000';const q=i==mi?4:2.5;mm.fillRect(X(c.x)-q,Z(c.z)-q,q*2,q*2)});
@@ -476,7 +478,7 @@ function resize(){comp.setSize(innerWidth,innerHeight);R.getDrawingBufferSize(we
  U.sun.value.set(mp.x*.5+.5,mp.y*.5+.5);U.ray.value=mp.z<1?Math.max(0,1-Math.hypot(mp.x,mp.y)*.6):0;
  R.render(S,C);
  const b=foes.find(f=>f.boss);
- $('hud').textContent=heroes.length?`${zm?'Wave '+wave:'Level '+level+'/100'}\nHP ${Math.ceil(h.hp)}\nDushman ${foes.length+Math.max(0,left)}\nZombie ${zs.length}${'\n'+GUNS[h.gi||0][0]+' ∞\nGrenade '+(h.bc>0?Math.ceil(h.bc)+'s':'ready')+'  Missile '+(h.mc>0?Math.ceil(h.mc)+'s':'ready')}${net==2?'':h.sw>0?'\nWood '+Math.ceil(h.sw)+'s':'\nWood ready'}${b?'\nBOSS '+BOSS[level/10-1]+' '+Math.ceil(b.hp):''}`:'';
+ $('hud').textContent=heroes.length?`${zm?'Wave '+wave:'Level '+level+'/100'}\nHP ${Math.ceil(h.hp)}\nEnemies ${foes.length+Math.max(0,left)}\nZombie ${zs.length}${'\n'+GUNS[h.gi||0][0]+' ∞\nGrenade '+(h.bc>0?Math.ceil(h.bc)+'s':'ready')+'  Missile '+(h.mc>0?Math.ceil(h.mc)+'s':'ready')}${net==2?'':h.sw>0?'\nWood '+Math.ceil(h.sw)+'s':'\nWood ready'}${b?'\nBOSS '+BOSS[level/10-1]+' '+Math.ceil(b.hp):''}`:'';
  mm.clearRect(0,0,100,100);mm.fillStyle='#0009';mm.fillRect(0,0,100,100);
  const dot=(x,z,c,r)=>{mm.fillStyle=c;mm.fillRect(50+(x-h.x)*.8-r,50+(z-h.z)*.8-r,r*2,r*2)};
  solid.forEach(([x,z])=>dot(x,z,'#567',1));zs.forEach(f=>dot(f.x,f.z,'#8d4',1.5));foes.forEach(f=>dot(f.x,f.z,'#f54',f.boss?4:2));team().forEach(f=>dot(f.x,f.z,f.ally?'#fc4':'#5fd',2))
